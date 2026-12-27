@@ -1,20 +1,22 @@
-# Use official Java 17 image
-FROM eclipse-temurin:17-jdk
+FROM python:3.12-slim
 
-# Set working directory
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ENVIRONMENT=production \
+    PORT=8080
+
 WORKDIR /app
 
-# Copy project files
-COPY . .
+RUN groupadd --system appgroup && useradd --system --gid appgroup appuser
 
-# FIX mvnw PERMISSION
-RUN chmod +x mvnw
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Build project
-RUN ./mvnw clean install -DskipTests
+COPY app ./app
+RUN chown -R appuser:appgroup /app
 
-# Expose port
+USER appuser
+
 EXPOSE 8080
 
-# Run application
-CMD ["java", "-jar", "target/backend-0.0.1-SNAPSHOT.jar"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --no-server-header"]
