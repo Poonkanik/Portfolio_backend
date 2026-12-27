@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEFAULT_ORIGINS = [
     "https://kaniportfolio.site",
     "https://www.kaniportfolio.site",
-    "https://portfolio-frontend-murex-three.vercel.app",
+    "https://kaniportfoliosite.vercel.app",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]
