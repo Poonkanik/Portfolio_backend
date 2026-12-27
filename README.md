@@ -1,6 +1,6 @@
 # Portfolio Backend (Python / FastAPI)
 
-Lightweight Python FastAPI backend powering the portfolio contact form via Gmail SMTP.
+Lightweight Python FastAPI backend powering the portfolio contact form via the free [Resend](https://resend.com/) HTTPS API (works on Render free tier without outbound SMTP).
 
 ## Endpoints
 
@@ -28,11 +28,8 @@ Interactive API docs are available at `http://localhost:8081/docs` (auto-disable
 
 ## Environment Variables
 
-- `SMTP_HOST` — SMTP host (defaults to `smtp.gmail.com`)
-- `SMTP_PORT` — SMTP port (defaults to `587`)
-- `SMTP_USER` — Gmail address used to authenticate and send
-- `SMTP_PASSWORD` — Gmail 16-character App Password
-- `EMAIL_TO` — Destination inbox (defaults to `SMTP_USER`)
-- `EMAIL_FROM` — Optional sender display header (defaults to `Portfolio Contact <SMTP_USER>`)
+- `RESEND_API_KEY` — Resend API key
+- `EMAIL_TO` — Destination inbox (`poonkanikannan@gmail.com`)
+- `EMAIL_FROM` — Verified Resend sender (defaults to `Portfolio Contact <onboarding@resend.dev>`)
 - `PORT` — Listening port (defaults to `8081` locally, `8080` in Docker)
 - `ALLOWED_ORIGINS` — Optional comma-separated CORS origin override

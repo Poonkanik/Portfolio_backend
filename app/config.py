@@ -19,13 +19,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     port: int = 8081
 
-    # Gmail / SMTP configuration
-    smtp_host: str = "smtp.gmail.com"
-    smtp_port: int = 587
-    smtp_user: str = ""
-    smtp_password: str = ""
+    # Resend HTTPS email configuration (works on Render free tier)
+    resend_api_key: str = ""
     email_to: str = ""
-    email_from: str = ""
+    email_from: str = "Portfolio Contact <onboarding@resend.dev>"
 
     # Comma-separated CORS origins override (optional)
     allowed_origins: str = ""

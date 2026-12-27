@@ -1,75 +1,18 @@
-import asyncio
-from email.message import EmailMessage
 import html
-import smtplib
-import ssl
+
+import httpx
 
 from app.config import Settings
 
+RESEND_URL = "https://api.resend.com/emails"
+
 
 class EmailConfigurationError(RuntimeError):
-    """Raised when required SMTP environment variables are missing."""
+    """Raised when required email environment variables are missing."""
 
 
 class EmailDeliveryError(RuntimeError):
-    """Raised when SMTP fails to deliver the email."""
-
-
-def _send_smtp_sync(
-    host: str,
-    port: int,
-    user: str,
-    password: str,
-    sender: str,
-    recipient: str,
-    reply_to: str,
-    name: str,
-    email: str,
-    message: str,
-) -> None:
-    safe_name = html.escape(name)
-    safe_email = html.escape(email)
-    safe_message = html.escape(message).replace("\n", "<br/>")
-
-    msg = EmailMessage()
-    msg["Subject"] = f"New Contact Form Message from {name}"
-    msg["From"] = sender
-    msg["To"] = recipient
-    msg["Reply-To"] = reply_to
-
-    msg.set_content(
-        f"New Portfolio Contact Message\n\n"
-        f"Name: {name}\n"
-        f"Email: {email}\n\n"
-        f"Message:\n{message}\n"
-    )
-    msg.add_alternative(
-        (
-            "<div style='font-family:Inter,Arial,sans-serif;line-height:1.6;color:#0f172a'>"
-            "<h2 style='margin:0 0 12px'>New Portfolio Contact Message</h2>"
-            f"<p><strong>Name:</strong> {safe_name}</p>"
-            f"<p><strong>Email:</strong> {safe_email}</p>"
-            f"<p><strong>Message:</strong><br/>{safe_message}</p>"
-            "</div>"
-        ),
-        subtype="html",
-    )
-
-    context = ssl.create_default_context()
-    try:
-        if port == 465:
-            with smtplib.SMTP_SSL(host, port, timeout=15, context=context) as server:
-                server.login(user, password)
-                server.send_message(msg)
-        else:
-            with smtplib.SMTP(host, port, timeout=15) as server:
-                server.ehlo()
-                server.starttls(context=context)
-                server.ehlo()
-                server.login(user, password)
-                server.send_message(msg)
-    except (smtplib.SMTPException, OSError) as exc:
-        raise EmailDeliveryError(f"SMTP delivery failed: {exc}") from exc
+    """Raised when Resend fails to deliver the email."""
 
 
 async def send_contact_email(
@@ -78,12 +21,13 @@ async def send_contact_email(
     email: str,
     message: str,
 ) -> dict:
-    """Send a contact form notification via SMTP (Gmail)."""
+    """Send a contact form notification via the Resend HTTPS API (port 443)."""
     missing = [
         var_name
         for var_name, value in (
-            ("SMTP_USER", settings.smtp_user),
-            ("SMTP_PASSWORD", settings.smtp_password),
+            ("RESEND_API_KEY", settings.resend_api_key),
+            ("EMAIL_TO", settings.email_to),
+            ("EMAIL_FROM", settings.email_from),
         )
         if not value or not value.strip()
     ]
@@ -92,23 +36,39 @@ async def send_contact_email(
             f"Email service is missing required environment variables: {', '.join(missing)}"
         )
 
-    smtp_user = settings.smtp_user.strip()
-    smtp_password = settings.smtp_password.replace(" ", "").strip()
-    recipient = settings.email_to.strip() or smtp_user
-    sender = settings.email_from.strip() or f"Portfolio Contact <{smtp_user}>"
+    safe_name = html.escape(name)
+    safe_email = html.escape(email)
+    safe_message = html.escape(message).replace("\n", "<br/>")
 
-    await asyncio.to_thread(
-        _send_smtp_sync,
-        settings.smtp_host,
-        settings.smtp_port,
-        smtp_user,
-        smtp_password,
-        sender,
-        recipient,
-        email,
-        name,
-        email,
-        message,
-    )
+    payload = {
+        "from": settings.email_from.strip(),
+        "to": [settings.email_to.strip()],
+        "reply_to": email,
+        "subject": f"New Contact Form Message from {name}",
+        "html": (
+            "<div style='font-family:Inter,Arial,sans-serif;line-height:1.6;color:#0f172a'>"
+            "<h2 style='margin:0 0 12px'>New Portfolio Contact Message</h2>"
+            f"<p><strong>Name:</strong> {safe_name}</p>"
+            f"<p><strong>Email:</strong> {safe_email}</p>"
+            f"<p><strong>Message:</strong><br/>{safe_message}</p>"
+            "</div>"
+        ),
+    }
 
-    return {"status": "sent"}
+    headers = {
+        "Authorization": f"Bearer {settings.resend_api_key.strip()}",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.post(RESEND_URL, json=payload, headers=headers)
+    except httpx.HTTPError as exc:
+        raise EmailDeliveryError(f"Resend request error: {exc}") from exc
+
+    if response.status_code >= 400:
+        raise EmailDeliveryError(
+            f"Resend API returned {response.status_code}: {response.text}"
+        )
+
+    return response.json() if response.content else {"status": "sent"}
