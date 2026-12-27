@@ -74,9 +74,9 @@ class TestContactAPI(unittest.TestCase):
     @patch("app.main.send_contact_email", new_callable=AsyncMock)
     def test_honeypot_silently_skips_email(self, mock_send):
         cfg = Settings(
-            resend_api_key="re_test",
+            smtp_user="user@gmail.com",
+            smtp_password="app_password",
             email_to="to@example.com",
-            email_from="from@example.com",
         )
         client = _make_test_client(cfg)
         response = client.post(
@@ -93,11 +93,11 @@ class TestContactAPI(unittest.TestCase):
 
     @patch("app.main.send_contact_email", new_callable=AsyncMock)
     def test_rate_limit_blocks_after_threshold(self, mock_send):
-        mock_send.return_value = {"id": "email_123"}
+        mock_send.return_value = {"status": "sent"}
         cfg = Settings(
-            resend_api_key="re_test",
+            smtp_user="user@gmail.com",
+            smtp_password="app_password",
             email_to="to@example.com",
-            email_from="from@example.com",
         )
         client = _make_test_client(cfg)
         payload = {"name": "Alice", "email": "alice@example.com", "message": "Hi"}
@@ -110,7 +110,7 @@ class TestContactAPI(unittest.TestCase):
 
     def test_contact_returns_503_when_email_unconfigured(self):
         client = _make_test_client(
-            Settings(resend_api_key="", email_to="", email_from="")
+            Settings(smtp_user="", smtp_password="", email_to="", email_from="")
         )
         response = client.post(
             "/api/contact",
@@ -120,11 +120,11 @@ class TestContactAPI(unittest.TestCase):
 
     @patch("app.main.send_contact_email", new_callable=AsyncMock)
     def test_contact_success_sends_email(self, mock_send):
-        mock_send.return_value = {"id": "email_123"}
+        mock_send.return_value = {"status": "sent"}
         cfg = Settings(
-            resend_api_key="re_test",
+            smtp_user="user@gmail.com",
+            smtp_password="app_password",
             email_to="to@example.com",
-            email_from="from@example.com",
         )
         client = _make_test_client(cfg)
         response = client.post(

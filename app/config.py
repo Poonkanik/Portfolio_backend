@@ -19,8 +19,11 @@ class Settings(BaseSettings):
     environment: str = "development"
     port: int = 8081
 
-    # Email / Resend configuration
-    resend_api_key: str = ""
+    # Gmail / SMTP configuration
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
     email_to: str = ""
     email_from: str = ""
 

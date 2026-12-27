@@ -1,6 +1,6 @@
 # Portfolio Backend (Python / FastAPI)
 
-Lightweight Python FastAPI backend powering the portfolio contact form via the [Resend](https://resend.com/) API.
+Lightweight Python FastAPI backend powering the portfolio contact form via Gmail SMTP.
 
 ## Endpoints
 
@@ -24,12 +24,15 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8081
 ```
 
-Interactive API docs are available at `http://localhost:8081/docs`.
+Interactive API docs are available at `http://localhost:8081/docs` (auto-disabled when `ENVIRONMENT=production`).
 
 ## Environment Variables
 
-- `RESEND_API_KEY` — Resend API key
-- `EMAIL_TO` — Destination inbox for contact messages
-- `EMAIL_FROM` — Verified Resend sender address
+- `SMTP_HOST` — SMTP host (defaults to `smtp.gmail.com`)
+- `SMTP_PORT` — SMTP port (defaults to `587`)
+- `SMTP_USER` — Gmail address used to authenticate and send
+- `SMTP_PASSWORD` — Gmail 16-character App Password
+- `EMAIL_TO` — Destination inbox (defaults to `SMTP_USER`)
+- `EMAIL_FROM` — Optional sender display header (defaults to `Portfolio Contact <SMTP_USER>`)
 - `PORT` — Listening port (defaults to `8081` locally, `8080` in Docker)
 - `ALLOWED_ORIGINS` — Optional comma-separated CORS origin override
