@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
             )
         return response
 
-    @app.get("/", tags=["health"])
+    @app.api_route("/", methods=["GET", "HEAD"], tags=["health"])
     async def root():
         return {"service": settings.app_name, "status": "ok", "runtime": "python-fastapi"}
 

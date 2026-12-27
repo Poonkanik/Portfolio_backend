@@ -33,7 +33,7 @@ async def send_contact_email(
 
     payload = {
         "from": settings.email_from,
-        "to": settings.email_to,
+        "to": [settings.email_to],
         "reply_to": email,
         "subject": f"New Contact Form Message from {name}",
         "html": (
