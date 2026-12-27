@@ -98,8 +98,8 @@ def create_app() -> FastAPI:
 
         try:
             await send_contact_email(cfg, msg.name, msg.email, msg.message)
-        except EmailConfigurationError:
-            logger.error("Email service is missing required environment variables.")
+        except EmailConfigurationError as exc:
+            logger.error("%s", exc)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Email service is temporarily unavailable.",

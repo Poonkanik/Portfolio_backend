@@ -22,9 +22,18 @@ async def send_contact_email(
     message: str,
 ) -> dict:
     """Send a contact form notification via the Resend REST API."""
-    if not (settings.resend_api_key and settings.email_to and settings.email_from):
+    missing = [
+        name
+        for name, value in (
+            ("RESEND_API_KEY", settings.resend_api_key),
+            ("EMAIL_TO", settings.email_to),
+            ("EMAIL_FROM", settings.email_from),
+        )
+        if not value or not value.strip()
+    ]
+    if missing:
         raise EmailConfigurationError(
-            "Email service is not configured. Set RESEND_API_KEY, EMAIL_TO, and EMAIL_FROM."
+            f"Email service is missing required environment variables: {', '.join(missing)}"
         )
 
     safe_name = html.escape(name)
